@@ -1,0 +1,17 @@
+{
+  "name": "Voluntariado CBGC (prueba)",
+  "short_name": "Voluntariado β",
+  "description": "Versión de prueba de la app de voluntarios del CB Gran Canaria",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFC629",
+  "theme_color": "#FFC629",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

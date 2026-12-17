@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voluntariado CBGC (prueba)</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFC629">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="https://voluntariado-cbgc.github.io/fichaje/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Voluntariado β">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+  html,body{margin:0;height:100%;background:#FFFFFF;overflow:hidden}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+  iframe{display:block;border:0;width:100%;height:100%}
+  #splash{position:fixed;inset:0;background:#FFC629;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:800 italic 28px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#012D56;transition:opacity .35s;z-index:3}
+  #splash img{width:120px;height:auto;animation:b 1.2s ease-in-out infinite}
+  #splash small{font:600 15px system-ui,sans-serif;font-style:normal}
+  #splash.off{opacity:0;pointer-events:none}
+  @keyframes b{50%{transform:translateY(-8px)}}
+  @media (prefers-reduced-motion:reduce){#splash img{animation:none}}
+  #bell{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:2;display:none;align-items:center;gap:10px;
+    background:#012D56;color:#fff;border-radius:16px;padding:12px 12px 12px 14px;box-shadow:0 8px 24px #0004;font:600 14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:520px;margin:0 auto}
+  #bell.on{display:flex}
+  #bell span{flex:1}
+  #bell button{border:0;border-radius:12px;padding:10px 14px;font:800 14px system-ui,sans-serif;cursor:pointer}
+  #bell .si{background:#FFC629;color:#012D56}
+  #bell .no{background:transparent;color:#9FB4CC;padding:10px 6px}
+</style>
+</head>
+<body>
+<div id="splash" role="status">
+  <img src="../escudo.png" alt="">
+  <div>Voluntariado</div>
+  <small id="msg">Cargando…</small>
+</div>
+<iframe id="app" title="App de voluntarios CB Gran Canaria (prueba)" allow="clipboard-write"></iframe>
+<div id="bell" role="dialog" aria-live="polite" aria-label="Activar avisos">
+  <span id="bellTxt">🔔 ¿Te avisamos al móvil? Te recordaremos los partidos y cuándo se abre el fichaje.</span>
+  <button class="si" id="bellSi">Activar</button><button class="no" id="bellNo" aria-label="Ahora no">Ahora no</button>
+</div>
+<script>
+{
+  const URL_APP = 'https://script.google.com/macros/s/AKfycbyDEvUSTdWxiaweh51SzbCCC5ZlnaKydS3fIcfKjwFHUd98bc4adVndQAy3h4YmOTGF/exec';
+  const KT = 'vcbgc_t', KN = 'vcbgc_bell_no';
+  const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  const t = get(KT);
+  const f = document.getElementById('app');
+  f.src = URL_APP + (t ? '?t=' + encodeURIComponent(t) : '');
+
+  // ---- avisos (OneSignal) ----
+  let ID = '', OS = null;
+  const bell = document.getElementById('bell'), txt = document.getElementById('bellTxt');
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function mostrar() {
+    if (!ID || Date.now() - (+get(KN) || 0) < 3 * 864e5) { bell.classList.remove('on'); return; }
+    if (ios && !instalada) { txt.textContent = '🔔 Para recibir avisos en iPhone, primero añade la app a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí.'; document.getElementById('bellSi').style.display = 'none'; bell.classList.add('on'); return; }
+    if (!OS || !OS.Notifications.isPushSupported() || OS.Notifications.permission) { bell.classList.remove('on'); return; }
+    bell.classList.add('on');
+  }
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function (OneSignal) {
+    await OneSignal.init({ appId: 'd374972d-cc23-4b3d-bb47-8647a94d7e31',
+      serviceWorkerPath: 'fichaje/prueba/OneSignalSDKWorker.js', serviceWorkerParam: { scope: '/fichaje/prueba/' },
+      notifyButton: { enable: false }, promptOptions: { slidedown: { prompts: [] } } });
+    OS = OneSignal;
+    OneSignal.Notifications.addEventListener('permissionChange', mostrar);
+    if (ID) OneSignal.login(ID);
+    mostrar();
+  });
+  document.getElementById('bellSi').onclick = async () => {
+    if (!OS) return;
+    await OS.Notifications.requestPermission();
+    if (ID) OS.login(ID);
+    mostrar();
+  };
+  document.getElementById('bellNo').onclick = () => { set(KN, String(Date.now())); bell.classList.remove('on'); };
+
+  // ---- la app avisa de la sesión y de quién es ----
+  addEventListener('message', e => {
+    let h = ''; try { h = new URL(e.origin).hostname; } catch (er) {}
+    if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(h) || !e.data) return;
+    if (typeof e.data.vcbgc_token === 'string') set(KT, e.data.vcbgc_token);
+    if (typeof e.data.vcbgc_id === 'string') {
+      const nuevo = e.data.vcbgc_id;
+      if (nuevo !== ID) { ID = nuevo; if (OS) { if (ID) OS.login(ID); else OS.logout(); } }
+      mostrar();
+    }
+  });
+
+  const s = document.getElementById('splash');
+  const hide = () => s.classList.add('off');
+  f.addEventListener('load', () => setTimeout(hide, 300));
+  setTimeout(() => { if (!s.classList.contains('off')) document.getElementById('msg').textContent = 'Un momento, la conexión va lenta…'; }, 8000);
+  setTimeout(hide, 20000);
+}
+</script>
+</body>
+</html>
